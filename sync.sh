@@ -85,7 +85,6 @@ sync_config "opencode" "$HOME/.config/opencode" "$REPO_DIR/opencode"
 # Zed (only if present)
 sync_config "zed" "$HOME/.config/zed" "$REPO_DIR/zed"
 
-# Rex (only if present)
-sync_config "rex" "$HOME/.config/rex" "$REPO_DIR/rex"
+# Rex: ~/.config/rex is a link to $REPO_DIR/rex (install.sh), nothing to sync.
 
 happy_log "Sync complete! Don't forget to check git status and commit your changes."

@@ -1,4 +1,6 @@
--- Rex config migrated from tmux, Herdr and Ghostty.
+-- Rex config migrated from tmux, Herdr, Ghostty and iTerm2.
+
+pcall(require, "quiq")
 
 -- tmux (~/.tmux.conf), prefix ctrl+space
 rex.bind("ctrl+space>ctrl+space", "pane.send_key", { key = "ctrl+space" })
@@ -7,12 +9,20 @@ rex.bind("ctrl+space>c", "client.tab.new")
 rex.bind("ctrl+space>n", "client.tab.next")
 rex.bind("ctrl+space>p", "client.tab.previous")
 rex.bind("ctrl+space>f", "pane.new_floating")
+for i = 1, 9 do
+  rex.bind("ctrl+space>" .. i, "client.tab.goto", { index = i })
+end
 rex.bind("ctrl+t", "client.tab.new")
 rex.bind("ctrl+shift+t", "client.tab.close")
 
 -- Herdr (~/.config/herdr/config.toml), prefix ctrl+space
 rex.bind("ctrl+space>shift+'", "pane.split", { direction = "down" })
 rex.bind("ctrl+space>shift+5", "pane.split", { direction = "right" })
+rex.bind("ctrl+space>shift+c", "session.new")
+rex.bind("ctrl+alt+h", "client.tab.previous")
+rex.bind("ctrl+alt+l", "client.tab.next")
+rex.bind("ctrl+alt+j", "session.next")
+rex.bind("ctrl+alt+k", "session.previous")
 
 -- Ghostty (~/.config/ghostty/config)
 rex.bind("cmd+c", "pane.copy")
@@ -59,39 +69,6 @@ rex.bind("alt+shift+l", "pane.resize", { direction = "right" })
 rex.bind("cmd+n", "session.next")
 rex.bind("cmd+p", "session.previous")
 
--- Question with a choice of answers in the command palette. From a shell:
---   rex do confirm question="Ship it?"                         -> {"answer":"Yes"} or {"answer":"No"}
---   rex do confirm question="Deploy to?" options="staging:Staging,prod:Production"
---   rex do confirm --args '{"question":"Pick","options":["a:A, then B","c"]}'
--- Each option is <id>[:<label>]; the answer is the id. With no answer (closed,
--- timed out), the result is {"reason":"cancelled"} or similar.
-rex.action{
-  name  = "confirm",
-  title = "Confirm…",
-  args  = { question = "string", options = "any?" },
-  run   = function(ctx, args)
-    local options = args.options or { "Yes", "No" }
-    if type(options) == "string" then
-      local list = {}
-      for item in options:gmatch("[^,]+") do
-        item = item:match("^%s*(.-)%s*$")
-        if item ~= "" then list[#list + 1] = item end
-      end
-      options = list
-    end
-    if type(options) ~= "table" or #options == 0 then
-      error("options must be a comma-separated string or a list of strings", 0)
-    end
-
-    local items = {}
-    for _, option in ipairs(options) do
-      local id, label = tostring(option):match("^%s*(.-)%s*:%s*(.-)%s*$")
-      if id == nil or id == "" then id, label = tostring(option), nil end
-      items[#items + 1] = { id = id, title = (label ~= "" and label) or id }
-    end
-
-    local answer, why = rex.ui.pick{ title = args.question, items = items }
-    if answer == nil then return { reason = why } end
-    return { answer = answer }
-  end,
-}
+rex.set("resume.trust.nvim", {
+  command = { "nvim", "-S", rex.match.under("~/.local/state/nvim/sessions") }
+})

@@ -155,14 +155,14 @@ if vim.env.HERDR_ENV == '1' then
   vim.keymap.set({'n', 't'}, '<C-k>', '<cmd>wincmd k<CR>', { desc = 'Go to pane up'})
 end
 
-if vim.env.REX_SESSION then
+if vim.env.REX_BLOCK then
   -- Move between nvim windows; at the edge, hand focus to the Rex pane beyond it.
   local function rex_nav(wincmd, direction)
     return function()
       local win = vim.api.nvim_get_current_win()
       vim.cmd('wincmd ' .. wincmd)
       if vim.api.nvim_get_current_win() == win then
-        vim.fn.jobstart({ 'rex', 'api', 'call', '-s', vim.env.REX_SESSION,
+        vim.fn.jobstart({ 'rex', 'api', 'call', '-s', vim.env.REX_BLOCK,
           'session.focus_direction', '{"direction":"' .. direction .. '"}' })
       end
     end

@@ -49,6 +49,26 @@ function backup_and_copy {
   cp -r "$src" "$dest"
 }
 
+# Like backup_and_copy, but links dest to the repo so edits land in git directly.
+function backup_and_link {
+  local src="$1"
+  local dest="$2"
+
+  if [[ -L "$dest" && "$(readlink "$dest")" == "$src" ]]; then
+    return
+  fi
+
+  if [[ -e "$dest" || -L "$dest" ]]; then
+    local backup="${dest}.old"
+    rm -rf "$backup"
+    mv "$dest" "$backup"
+    info_log "Backed up existing $(basename "$dest") to $backup"
+  fi
+
+  mkdir -p "$(dirname "$dest")"
+  ln -s "$src" "$dest"
+}
+
 while [[ "$#" -gt 0 ]] do 
 case $1 in
   --no-neovim) NO_NEOVIM="Y";;
@@ -120,7 +140,7 @@ fi
 
 if [[ ! "$NO_REX" == "Y" ]]; then
   if [[ -d "$DOTFILES_BUILD_DIR/rex" ]]; then
-    backup_and_copy "$DOTFILES_BUILD_DIR/rex" "$HOME/.config/rex"
+    backup_and_link "$DOTFILES_BUILD_DIR/rex" "$HOME/.config/rex"
   else
     warn_log "Rex config not found in repo, skipping install."
   fi
