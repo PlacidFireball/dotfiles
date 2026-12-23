@@ -173,6 +173,29 @@ if vim.env.REX_BLOCK then
   vim.keymap.set({'n', 't'}, '<C-l>', rex_nav('l', 'right'), { desc = 'Go to pane right'})
 end
 
+-- Sessions: a bare `nvim` loads ./Session.vim (what plain `:mksession` writes),
+-- and once a session exists it's kept current. Rex resumes a pane by rerunning
+-- `nvim` in its cwd, so this is what restores the layout after a restart.
+local session_group = vim.api.nvim_create_augroup('session-autosave', { clear = true })
+vim.api.nvim_create_autocmd('VimEnter', {
+  group = session_group,
+  nested = true,
+  callback = function()
+    if vim.fn.argc() == 0 and vim.v.this_session == '' and vim.fn.filereadable('Session.vim') == 1 then
+      vim.cmd.source('Session.vim')
+    end
+  end,
+})
+-- ponytail: rewrites on every BufEnter since a killed nvim may skip VimLeavePre; cheap, move to a timer if it ever lags
+vim.api.nvim_create_autocmd({ 'BufEnter', 'VimLeavePre' }, {
+  group = session_group,
+  callback = function()
+    if vim.v.this_session ~= '' and not vim.g.SessionLoad then
+      vim.cmd.mksession({ args = { vim.v.this_session }, bang = true })
+    end
+  end,
+})
+
 local auto_save_timer = nil
 vim.api.nvim_create_autocmd({ 'TextChanged', 'InsertLeave' }, {
   desc = 'Auto save on buffer changes',

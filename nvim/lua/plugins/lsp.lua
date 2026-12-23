@@ -300,13 +300,14 @@ return {
       local metals_config = require("metals").bare_config()
       require("metals").setup_dap()
 
-      metals_config.settings = {
+      local metals_settings = {
         serverVersion = "2.0.0-RC1",
         showImplicitArguments = true,
         showImplicitConversionsAndClasses = true,
         showInferredType = true,
         superMethodLensesEnabled = true,
         presentationCompilerDiagnostics = false,
+        autoImportBuild = "all",
         inlayHints = {
           namedParameters = { enable = true },
           byNameParameters = { enable = true },
@@ -343,14 +344,36 @@ return {
           "-Xlog:disable",
           "-Xlog:all=warning,gc=warning:stderr",
         },
-        init_options = {
-          globSyntax = 'vscode',
-          statusBarProvider = 'on'
-        },
         mbt = {
           semanticdbCacheEnabled = true,
           referencesTimeoutSeconds = 120,
         },
+      }
+      metals_config.settings = { metals = metals_settings }
+
+      local auto_choosing_bloop = false
+      metals_config.handlers = {
+        ['window/showMessageRequest'] = function(err, params, ctx)
+          if params.message:find('Which build server would you like to use?', 1, true) then
+            auto_choosing_bloop = true
+            vim.schedule(function()
+              local client = vim.lsp.get_client_by_id(ctx.client_id)
+              if client then
+                client:request('workspace/executeCommand', { command = 'metals.bsp-switch' }, function() end)
+              end
+            end)
+            return vim.NIL
+          end
+
+          if auto_choosing_bloop and params.message:find('Multiple build servers detected', 1, true) then
+            auto_choosing_bloop = false
+            for _, action in ipairs(params.actions or {}) do
+              if vim.startswith(action.title, 'Bloop') then return action end
+            end
+          end
+
+          return vim.lsp.handlers['window/showMessageRequest'](err, params, ctx)
+        end,
       }
       metals_config.capabilities = require('blink.cmp').get_lsp_capabilities()
 
@@ -371,9 +394,9 @@ return {
       local os = get_operating_system()
 
       if os == 'Darwin' or os == 'OSX' then
-        metals_config.settings.gradleScript = '/opt/gradle/gradle-9.6.0/bin/gradle'
-        metals_config.settings.javaHome = '/Users/jared.weiss/Library/Java/JavaVirtualMachines/liberica-jdk-25.0.4.1-aarch64.jdk/Contents/Home'
-        metals_config.settings.scalafixConfigPath = '/Users/jared.weiss/build/dotfiles/.scalafix.conf'
+        metals_settings.gradleScript = '/opt/gradle/gradle-9.6.0/bin/gradle'
+        metals_settings.javaHome = '/Users/jared.weiss/Library/Java/JavaVirtualMachines/liberica-jdk-25.0.4.1-aarch64.jdk/Contents/Home'
+        metals_settings.scalafixConfigPath = '/Users/jared.weiss/build/dotfiles/.scalafix.conf'
       end
       -- metals_config.flags = { debounce_text_changes = 1000 }
 

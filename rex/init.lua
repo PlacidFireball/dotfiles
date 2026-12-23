@@ -69,6 +69,19 @@ rex.bind("alt+shift+l", "pane.resize", { direction = "right" })
 rex.bind("cmd+n", "session.next")
 rex.bind("cmd+p", "session.previous")
 
+-- Quick switcher on Go to Anything (blocks) instead of Go to Session
+rex.bind("cmd+k", "pane.go_to")
+
+-- nvim never reports itself; detect reruns a bare `nvim` in the pane's cwd, and
+-- nvim reloads ./Session.vim from `:mksession` (see nvim/init.lua).
 rex.set("resume.trust.nvim", {
-  command = { "nvim", "-S", rex.match.under("~/.local/state/nvim/sessions") }
+  command = { "nvim" },
+  detect = true,
+})
+
+-- ssh never reports itself; detect reads its command line. Trusts `ssh HOST`
+-- only (no remote command). Add used flags here, e.g. ["-A"] = "keep".
+rex.set("resume.trust.ssh", {
+  command = { "ssh", rex.match.any },
+  detect = true,
 })
